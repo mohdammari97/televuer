@@ -1,6 +1,7 @@
 import numpy as np
 from .televuer import TeleVuer
 from dataclasses import dataclass, field
+from scipy.spatial.transform import Rotation as R
 
 """
 (basis) OpenXR Convention : y up, z back, x right. 
@@ -201,6 +202,22 @@ class TeleVuerWrapper:
         self.return_hand_rot_data = return_hand_rot_data
         self.tvuer = TeleVuer(binocular, use_hand_tracking, img_shape, img_shm_name, cert_file=cert_file, key_file=key_file,
                                 ngrok=ngrok, webrtc=webrtc)
+
+    def get_head_orientation(self):
+        """Get head orientation as a quaternion for active camera control."""
+        try:
+            # Get the raw head pose matrix from TeleVuer (in OpenXR convention)
+            head_pose_matrix = self.tvuer.head_pose
+            
+            # Extract rotation matrix (3x3) from the pose matrix (4x4)
+            head_rotation_matrix = head_pose_matrix[:3, :3]
+            
+            # Convert rotation matrix to quaternion using scipy
+            # Note: We return the quaternion in [x, y, z, w] format which is what scipy uses
+            return R.from_matrix(head_rotation_matrix).as_quat()
+        except Exception as e:
+            # Return None if we can't get valid head orientation
+            return None
     
     def get_motion_state_data(self):
         """
